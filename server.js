@@ -1,7 +1,8 @@
 'use strict';
-// Node entry for NexaCloud: no Docker image needed.
+// Node entry for NexaCloud: no Docker image needed in the repo.
 // Downloads Xray (linux amd64) at runtime, generates a VLESS config
-// from the UUID / WS_PATH environment variables, listens on PORT,
+// from the UUID / WS_PATH environment variables (with a build-time
+// runtime-env.json fallback inside the image), listens on PORT,
 // proxies XHTTP + WebSocket traffic to Xray and serves a camouflage page.
 const http = require('http');
 const https = require('https');
@@ -13,8 +14,10 @@ const zlib = require('zlib');
 const { spawn } = require('child_process');
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
-const UUID = (process.env.UUID || '').trim();
-let WS_PATH = (process.env.WS_PATH || '/ws').trim();
+let runtimeEnv = {};
+try { runtimeEnv = JSON.parse(fs.readFileSync(path.join(__dirname, 'runtime-env.json'), 'utf8')); } catch (e) { /* env only */ }
+const UUID = (process.env.UUID || runtimeEnv.UUID || '').trim();
+let WS_PATH = (process.env.WS_PATH || runtimeEnv.WS_PATH || '/ws').trim();
 if (!WS_PATH.startsWith('/')) WS_PATH = '/' + WS_PATH;
 if (WS_PATH.length > 1) WS_PATH = WS_PATH.replace(/\/+$/, '');
 const XHTTP_PORT = 10000;
