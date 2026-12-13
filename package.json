@@ -5,6 +5,7 @@
   "description": "Node entry that downloads Xray at runtime and serves VLESS over XHTTP/WebSocket",
   "main": "server.js",
   "scripts": {
+    "build": "node build-env.js",
     "start": "node server.js"
   },
   "engines": {
