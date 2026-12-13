@@ -51,13 +51,13 @@ jobs:
           for k in $(grep -oE '^[[:space:]]*ARG[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "$DF" | awk '{print $2}' | sort -u); do
             if jq -e --arg k "$k" 'has($k)' "$RUNNER_TEMP/nc-vars.json" >/dev/null; then ARGS+=(--build-arg "$k=$(jq -r --arg k "$k" '.[$k]' "$RUNNER_TEMP/nc-vars.json")"); fi
           done
-          docker buildx build --provenance=false --load --secret id=ncenv,src="$RUNNER_TEMP/nc.env" "${ARGS[@]}" -t nexacloud-app:build -f "$DF" .
+          docker buildx build --provenance=false --output=type=docker,dest=/tmp/app.tar --secret id=ncenv,src="$RUNNER_TEMP/nc.env" "${ARGS[@]}" -t nexacloud-app:build -f "$DF" .
           CFG=$(jq -cn --argjson n "$(cat nexacloud.json 2>/dev/null || echo null)" --argjson v "$(cat vercel.json 2>/dev/null || echo null)" '{nexacloud:$n,vercel:$v}' | base64 -w0)
           OIDC=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://app.nexaclouds.online" | jq -r .value)
           res=$(curl --fail-with-body -sS -X POST "https://app.nexaclouds.online/api/deploy/nexa-xray-ws-q7m4/server?image=1" -H "Authorization: Bearer $OIDC")
           id=$(echo "$res" | jq -r .deploymentId)
           echo "Sending the image to NexaCloud (deployment $id)"
-          docker save nexacloud-app:build | gzip -1 | curl --fail-with-body -sS -X POST -T - "$(echo "$res" | jq -r .uploadUrl)" -H "x-nc-deployment: $id" -H "x-nc-ticket: $(echo "$res" | jq -r .ticket)" -H "x-nc-config: $CFG" -H "content-type: application/gzip"
+          gzip -1 -c /tmp/app.tar | curl --fail-with-body -sS -X POST -T - "$(echo "$res" | jq -r .uploadUrl)" -H "x-nc-deployment: $id" -H "x-nc-ticket: $(echo "$res" | jq -r .ticket)" -H "x-nc-config: $CFG" -H "content-type: application/gzip"
           echo
           for i in $(seq 1 60); do
             sleep 5
