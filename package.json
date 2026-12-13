@@ -1,0 +1,13 @@
+{
+  "name": "nexa-xray-ws",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node entry that downloads Xray at runtime and serves VLESS over XHTTP/WebSocket",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
